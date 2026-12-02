@@ -644,5 +644,92 @@ describe('Node', () => {
       }
       assert.strictEqual(Node._findEnum(schema), schema.enum)
     })
+
+    for (const keyword of ['oneOf', 'anyOf']) {
+      it('should combine enum choices from ' + keyword + ' branches', () => {
+        const first = { type: 'string', enum: ['before', 'equals'] }
+        const second = { type: 'string', enum: ['after', 'equals'] }
+        const alternatives = [{ $ref: 'beforeRule' }, { $ref: 'afterRule' }]
+        const refs = {
+          beforeRule: { properties: { op: first } },
+          afterRule: { properties: { op: second } }
+        }
+        const schema = { items: { [keyword]: alternatives } }
+        const expected = ['before', 'equals', 'after']
+
+        assert.deepStrictEqual(Node._findEnum({ [keyword]: [first, second] }), expected)
+        assert.deepStrictEqual(Node._findEnum(Node._findSchema(schema, refs, [0, 'op'])), expected)
+        assert.deepStrictEqual(first.enum, ['before', 'equals'])
+      })
+
+      it('should allow free input when ' + keyword + ' leaves the field unrestricted', () => {
+        const schema = {
+          [keyword]: [
+            { properties: { op: { enum: ['equals'] } } },
+            { properties: { op: { type: 'string' } } }
+          ]
+        }
+
+        assert.strictEqual(Node._findEnum(Node._findSchema(schema, {}, ['op'])), null)
+      })
+
+      it('should keep choices from the branches that define the field', () => {
+        const field = { enum: ['before', 'after'] }
+        const schema = {
+          [keyword]: [
+            { properties: { op: field } },
+            { properties: { note: { type: 'string' } }, additionalProperties: false },
+            { $ref: 'unavailable' }
+          ]
+        }
+        assert.deepStrictEqual(Node._findEnum(Node._findSchema(schema, { unavailable: false }, ['op'])), field.enum)
+      })
+
+      it('should not add choices that the editor would convert to a different type', () => {
+        const first = { enum: [1, 2] }
+        for (const second of [{ enum: ['1'] }, { enum: ['10'] }, { enum: [2 ** 53] }]) {
+          const schema = {
+            [keyword]: [{ properties: { op: first } }, { properties: { op: second } }]
+          }
+          assert.deepStrictEqual(Node._findEnum(Node._findSchema(schema, {}, ['op'])), first.enum)
+          assert.deepStrictEqual(Node._findEnum({ [keyword]: [first, second] }), first.enum)
+        }
+      })
+
+      it('should keep existing choices when the text editor would change an option', () => {
+        const field = { enum: ['first'] }
+        const schema = {
+          [keyword]: [
+            { properties: { op: field } },
+            { properties: { op: { enum: ['a\u00a0b', '&lt;'] } } }
+          ]
+        }
+        assert.strictEqual(Node._findSchema(schema, {}, ['op']), field)
+      })
+
+      it('should keep existing choices when another field has a separate constraint', () => {
+        const field = { enum: ['first', 'second'] }
+        const schema = {
+          [keyword]: [{ properties: { op: field } }, { properties: { op: { const: 'other' } } }]
+        }
+        assert.strictEqual(Node._findSchema(schema, {}, ['op']), field)
+      })
+
+      it('should skip a false ' + keyword + ' branch alongside allOf', () => {
+        const field = { enum: ['a', 'b'] }
+        const schema = {
+          [keyword]: [false, { properties: { op: field } }],
+          allOf: [{ properties: { op: { enum: ['b'] } } }]
+        }
+        assert.strictEqual(Node._findSchema(schema, {}, ['op']), field)
+      })
+    }
+
+    it('should keep allOf constraints separate from alternative choices', () => {
+      const first = { enum: ['before', 'equals'] }
+      const second = { enum: ['after', 'equals'] }
+      assert.strictEqual(Node._findEnum({ allOf: [first, second] }), first.enum)
+      assert.deepStrictEqual(Node._findEnum({ enum: ['equals'], anyOf: [first, second] }), ['equals'])
+    })
   })
 })
