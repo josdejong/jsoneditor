@@ -30,7 +30,8 @@ import {
   selectContentEditable,
   setEndOfContentEditable,
   stripFormatting,
-  textDiff
+  textDiff,
+  uniqueMergeArrays
 } from './util'
 import { translate } from './i18n'
 import { DEFAULT_MODAL_ANCHOR } from './constants'
@@ -4462,6 +4463,35 @@ Node.onDragEnd = (nodes, event) => {
   event.preventDefault()
 }
 
+function enumAlternatives (schema) {
+  if (!schema || schema.allOf || (schema.oneOf && schema.anyOf)) return null
+  return schema.oneOf || schema.anyOf
+}
+
+function mergeEnumOptions (options) {
+  const values = options.reduce(uniqueMergeArrays, [])
+  // The select writes through the text field, which decodes entities and casts auto nodes.
+  const text = values.every(value => typeof value === 'string' && !/\u00a0|&(lt|gt|amp|nbsp);/.test(value))
+  const scalars = values.every(value => value === null || typeof value === 'number' || typeof value === 'boolean')
+  return (text || scalars) && values.every(value => parseString(String(value)) === value) ? values : null
+}
+
+function finiteEnumOptions (schema) {
+  if (Array.isArray(schema?.enum)) return schema.enum
+  const alternatives = enumAlternatives(schema)
+  if (!Array.isArray(alternatives)) return null
+  const options = alternatives.filter(entry => entry !== false).map(finiteEnumOptions)
+  if (options.length === 0 || options.includes(null)) return null
+  return mergeEnumOptions(options)
+}
+
+function allowsFreeInput (schema) {
+  if (schema === true) return true
+  const types = [].concat(schema.type || [])
+  return (types.length === 0 || types.some(type => ['string', 'number', 'integer'].includes(type))) &&
+    Object.keys(schema).every(key => ['type', 'title', 'description', 'default', 'examples', '$comment'].includes(key))
+}
+
 /**
  * find an enum definition in a JSON schema, as property `enum` or inside
  * one of the schemas composites (`oneOf`, `anyOf`, `allOf`)
@@ -4470,9 +4500,8 @@ Node.onDragEnd = (nodes, event) => {
  * @private
  */
 Node._findEnum = schema => {
-  if (schema.enum) {
-    return schema.enum
-  }
+  const options = finiteEnumOptions(schema)
+  if (options) return options
 
   const composite = schema.oneOf || schema.anyOf || schema.allOf
   if (composite) {
@@ -4533,7 +4562,7 @@ Node._findOneSchema = (topLevelSchema, schemaRefs, path, currentSchema) => {
 
   // We have no more path segments to resolve, return the currently found schema
   // We do this here, after resolving references, in case of the leaf schema beeing a reference
-  if (nextKey === undefined) {
+  if (nextKey === undefined || typeof currentSchema === 'boolean') {
     return currentSchema
   }
 
@@ -4554,6 +4583,7 @@ Node._findOneSchema = (topLevelSchema, schemaRefs, path, currentSchema) => {
       currentSchema = currentSchema.additionalProperties
       return Node._findSchema(topLevelSchema, schemaRefs, nextPath, currentSchema)
     }
+    if (currentSchema.additionalProperties === true) return true
     return null
   }
   if (typeof nextKey === 'number' && typeof currentSchema.items === 'object' && currentSchema.items !== null) {
@@ -4570,6 +4600,7 @@ Node._findOneSchema = (topLevelSchema, schemaRefs, path, currentSchema) => {
  * Note that this attempts to find *a* schema matching the path, not necessarily
  * the best / most appropriate.  For example, oneOf vs. anyOf vs. allOf may
  * result in different schemas being applied in practice.
+ * Enum choices from alternative schemas can be combined for a tree dropdown.
  *
  * @param {Object} topLevelSchema
  * @param {Object} schemaRefs
@@ -4579,23 +4610,33 @@ Node._findOneSchema = (topLevelSchema, schemaRefs, path, currentSchema) => {
  * @private
  */
 Node._findSchema = (topLevelSchema, schemaRefs, path, currentSchema = topLevelSchema) => {
-  let possibleSchemas = [currentSchema]
-  for (const subSchemas of [currentSchema.oneOf, currentSchema.anyOf, currentSchema.allOf]) {
-    if (Array.isArray(subSchemas)) {
-      possibleSchemas = possibleSchemas.concat(subSchemas)
-    }
-  }
+  const findAtPath = schema => Node._findOneSchema(topLevelSchema, schemaRefs, path, schema)
+  const direct = findAtPath(currentSchema)
+  if (direct !== true && direct !== null) return direct
 
-  let fallback = null
-  for (const schema of possibleSchemas) {
-    const result = Node._findOneSchema(topLevelSchema, schemaRefs, path, schema)
-    // Although we don't attempt to find the best / most appropriate schema, we
-    // can at least attempt to find something more specific than `true`.
-    if (result === true) {
-      fallback = true
-      continue
-    } else if (result !== null) {
-      return result
+  const alternatives = enumAlternatives(currentSchema)
+  let fallback = direct
+  for (const keyword of ['oneOf', 'anyOf', 'allOf']) {
+    const group = currentSchema[keyword]
+    if (!Array.isArray(group)) continue
+    for (const schema of group) {
+      const result = findAtPath(schema)
+      if (result === true) {
+        fallback = true
+      } else if (result === false && keyword !== 'allOf') {
+        if (fallback === null) fallback = false
+      } else if (result !== null) {
+        if (group === alternatives && group.length > 1 && finiteEnumOptions(result)) {
+          const possible = group.map(entry => entry === schema ? result : findAtPath(entry))
+            .filter(entry => entry !== false && entry !== null)
+          const options = possible.map(finiteEnumOptions)
+          // A plain text or numeric field in another branch also allows values outside the list.
+          if (options.includes(null)) return possible.find(allowsFreeInput) || result
+          const merged = mergeEnumOptions(options)
+          return merged ? { ...result, enum: merged } : result
+        }
+        return result
+      }
     }
   }
 
