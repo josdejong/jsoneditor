@@ -367,6 +367,21 @@ describe('Node', () => {
     })
 
     describe('with $ref to internal definition', () => {
+      it('should decode each reference token once and preserve literal percent signs', () => {
+        const schema = {
+          definitions: {
+            'a/b': { enum: ['slash'] },
+            'a~1b': { enum: ['tilde'] },
+            '100%': { enum: ['percent'] }
+          }
+        }
+        const resolve = key => Node._findSchema(schema, {}, [], { $ref: '#/definitions/' + key })
+
+        assert.strictEqual(resolve('a~1b'), schema.definitions['a/b'])
+        assert.strictEqual(resolve('a~01b'), schema.definitions['a~1b'])
+        assert.strictEqual(resolve('100%'), schema.definitions['100%'])
+      })
+
       it('should find a referenced schema', () => {
         const schema = {
           $schema: 'http://json-schema.org/draft-07/schema#',
@@ -660,6 +675,23 @@ describe('Node', () => {
         assert.deepStrictEqual(Node._findEnum({ [keyword]: [first, second] }), expected)
         assert.deepStrictEqual(Node._findEnum(Node._findSchema(schema, refs, [0, 'op'])), expected)
         assert.deepStrictEqual(first.enum, ['before', 'equals'])
+      })
+
+      it('should resolve escaped references in later ' + keyword + ' branches', () => {
+        const schema = {
+          definitions: {
+            'shipping rules/~1': { properties: { op: { enum: ['later'] } } }
+          },
+          items: {
+            [keyword]: [
+              { properties: { op: { enum: ['now'] } } },
+              { $ref: '#/definitions/shipping%20rules~1~01' }
+            ]
+          }
+        }
+
+        const field = Node._findSchema(schema, {}, [0, 'op'])
+        assert.deepStrictEqual(Node._findEnum(field), ['now', 'later'])
       })
 
       it('should allow free input when ' + keyword + ' leaves the field unrestricted', () => {

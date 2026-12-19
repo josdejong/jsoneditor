@@ -4534,7 +4534,15 @@ Node._findOneSchema = (topLevelSchema, schemaRefs, path, currentSchema) => {
     } else if (ref.startsWith('#/')) {
       const refPath = ref.substring(2).split('/')
       currentSchema = topLevelSchema
-      for (const segment of refPath) {
+      for (const token of refPath) {
+        let segment = token
+        try {
+          segment = decodeURIComponent(token)
+        } catch {
+          // Keep accepting literal percent signs in existing references.
+        }
+        // Decode ~1 before ~0 so that ~01 refers to a literal ~1.
+        segment = segment.replace(/~1/g, '/').replace(/~0/g, '~')
         if (segment in currentSchema) {
           currentSchema = currentSchema[segment]
         } else {
