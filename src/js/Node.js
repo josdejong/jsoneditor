@@ -1674,6 +1674,9 @@ export class Node {
       const valueType = (this.type === 'auto') ? getType(value) : this.type
       const valueIsUrl = valueType === 'string' && isUrl(value)
       classNames.push('jsoneditor-' + valueType)
+      if (valueType === 'string' && this.editor.options.showStringQuotes) {
+        classNames.push('jsoneditor-quoted')
+      }
       if (valueIsUrl) {
         classNames.push('jsoneditor-url')
       }

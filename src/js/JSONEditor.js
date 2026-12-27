@@ -58,6 +58,8 @@ if (typeof Promise === 'undefined') {
  *                               {boolean} escapeUnicode  If true, unicode
  *                                                        characters are escaped.
  *                                                        false by default.
+ *                               {boolean} showStringQuotes Show double quotes around string values
+ *                                                          in 'tree', 'view', and 'form' modes.
  *                               {boolean} sortObjectKeys If true, object keys are
  *                                                        sorted before display.
  *                                                        false by default.
@@ -182,7 +184,7 @@ JSONEditor.VALID_OPTIONS = [
   'onSelectionChange', 'onTextSelectionChange', 'onClassName',
   'onFocus', 'onBlur',
   'colorPicker', 'onColorPicker',
-  'timestampTag', 'timestampFormat',
+  'timestampTag', 'timestampFormat', 'showStringQuotes',
   'escapeUnicode', 'history', 'search', 'mode', 'modes', 'name', 'indentation',
   'sortObjectKeys', 'navigationBar', 'statusBar', 'mainMenuBar', 'languages', 'language', 'enableSort', 'enableTransform', 'limitDragging',
   'maxVisibleChilds', 'onValidationError',
