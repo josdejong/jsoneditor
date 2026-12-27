@@ -274,6 +274,18 @@ div.jsoneditor-value.jsoneditor-empty::after {
   color: variables.$jse-empty;
   font-size: 8pt;
 }
+// Keep the quotes outside the editable text. For an empty string the
+// closing quote replaces the placeholder, including its color and size.
+.jsoneditor-value.jsoneditor-string.jsoneditor-quoted {
+  &::before,
+  &::after {
+    content: '"';
+    color: inherit;
+    font-size: inherit;
+    pointer-events: none;
+    user-select: none;
+  }
+}
 div.jsoneditor-value.jsoneditor-url,
 a.jsoneditor-value.jsoneditor-url {
   color: variables.$jse-string;

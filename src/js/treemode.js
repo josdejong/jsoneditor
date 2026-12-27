@@ -157,6 +157,7 @@ treemode._setOptions = function (options) {
             'Either use the full bundle or implement your own color picker using `onColorPicker`.')
       }
     },
+    showStringQuotes: false,
     timestampTag: true,
     timestampFormat: null,
     createQuery,

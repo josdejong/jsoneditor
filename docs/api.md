@@ -522,6 +522,13 @@ Constructs a new JSONEditor.
   }
   ```
 
+- `{boolean} showStringQuotes`
+
+  Show double quotes around string values in `tree`, `form`, and `view` modes.
+  For example, `"01234"` is a string, `1234` is a number, and `""` is an empty
+  string. The quotes are only displayed and are not part of the editable
+  text or the value returned by `get()`. Default is `false`.
+
 - `{boolean | function({field, value, path}) -> boolean} timestampTag`
 
   If `true` (default), a tag with the date/time of a timestamp is displayed
