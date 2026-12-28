@@ -1,4 +1,5 @@
 import assert from 'assert'
+import './setup'
 import {
   compileJSONPointer,
   findUniqueName,
@@ -8,6 +9,7 @@ import {
   getIndexForPosition,
   isObject,
   isTimestamp,
+  isValidColor,
   isValidationErrorChanged,
   limitCharacters,
   makeFieldTooltip,
@@ -133,6 +135,21 @@ describe('util', () => {
       assert.strictEqual(get(obj, ['d']), null)
       assert.strictEqual(get(obj, ['d', 'foo', 'bar']), null)
       assert.strictEqual(get(obj, ['e']), undefined)
+    })
+  })
+
+  describe('isValidColor', () => {
+    it('should not offer the color picker for CSS system colors', () => {
+      assert.strictEqual(isValidColor('field'), false)
+      assert.strictEqual(isValidColor('FieldText'), false)
+      assert.strictEqual(isValidColor('Canvas'), false)
+      assert.strictEqual(isValidColor('Window'), false)
+    })
+
+    it('should still recognize named colors and color codes', () => {
+      assert.strictEqual(isValidColor('red'), true)
+      assert.strictEqual(isValidColor('#00ff00'), true)
+      assert.strictEqual(isValidColor('rgb(0, 0, 255)'), true)
     })
   })
 

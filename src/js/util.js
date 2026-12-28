@@ -941,13 +941,29 @@ export function getColorCSS (color) {
   return ele.style.color.split(/\s+/).join('').toLowerCase() || null
 }
 
+// System colors depend on the user's environment, not a fixed color value.
+// https://drafts.csswg.org/css-color-4/#css-system-colors
+const systemColors = new Set([
+  'accentcolor', 'accentcolortext', 'activetext', 'buttonborder', 'buttonface',
+  'buttontext', 'canvas', 'canvastext', 'field', 'fieldtext', 'graytext',
+  'highlight', 'highlighttext', 'linktext', 'mark', 'marktext', 'selecteditem',
+  'selecteditemtext', 'visitedtext',
+  // Deprecated system colors still recognized by browsers
+  'activeborder', 'activecaption', 'appworkspace', 'background', 'buttonhighlight',
+  'buttonshadow', 'captiontext', 'inactiveborder', 'inactivecaption',
+  'inactivecaptiontext', 'infobackground', 'infotext', 'menu', 'menutext',
+  'scrollbar', 'threeddarkshadow', 'threedface', 'threedhighlight',
+  'threedlightshadow', 'threedshadow', 'window', 'windowframe', 'windowtext'
+])
+
 /**
- * Test if a string contains a valid color name or code.
+ * Test if a string contains a color name or code suitable for the color picker.
  * @param {string} color
  * @returns {boolean} returns true if a valid color, false otherwise
  */
 export function isValidColor (color) {
-  return !!getColorCSS(color)
+  const css = getColorCSS(color)
+  return !!css && !systemColors.has(css)
 }
 
 /**
