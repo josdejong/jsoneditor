@@ -8,6 +8,7 @@ import { FocusTracker } from './FocusTracker'
 import { setLanguage, setLanguages, translate } from './i18n'
 import { createQuery, executeQuery } from './jmespathQuery'
 import { ModeSwitcher } from './ModeSwitcher'
+import { isShortcutModifierPressed } from './platform'
 import { showSortModal } from './showSortModal'
 import { showTransformModal } from './showTransformModal'
 import { tryRequireThemeJsonEditor } from './tryRequireThemeJsonEditor'
@@ -554,7 +555,7 @@ textmode._onKeyDown = function (event) {
   const keynum = event.which || event.keyCode
   let handled = false
 
-  if (keynum === 73 && event.ctrlKey) {
+  if (keynum === 73 && isShortcutModifierPressed(event)) {
     if (event.shiftKey) { // Ctrl+Shift+I
       this.compact()
       this._onChange()

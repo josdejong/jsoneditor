@@ -9,6 +9,7 @@ import { createQuery, executeQuery } from './jmespathQuery'
 import { ModeSwitcher } from './ModeSwitcher'
 import { Node } from './Node'
 import { NodeHistory } from './NodeHistory'
+import { isShortcutModifierPressed } from './platform'
 import { SearchBox } from './SearchBox'
 import { TreePath } from './TreePath'
 import {
@@ -1599,7 +1600,7 @@ treemode._showAutoComplete = function (element) {
 treemode._onKeyDown = function (event) {
   const keynum = event.which || event.keyCode
   const altKey = event.altKey
-  const ctrlKey = event.ctrlKey
+  const ctrlKey = isShortcutModifierPressed(event)
   const metaKey = event.metaKey
   const shiftKey = event.shiftKey
   let handled = false
