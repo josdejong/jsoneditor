@@ -3,6 +3,7 @@
 /* eslint-disable no-template-curly-in-string */
 
 import './polyfills'
+import { isMac } from './platform'
 
 const _defs = {
   en: {
@@ -976,6 +977,9 @@ export function translate (key, data, lang) {
     lang = _lang
   }
   let text = _defs[lang][key] || _defs[_defaultLang][key] || key
+  if (isMac()) {
+    text = text.replace(/\b(Ctrl|Strg)\b/g, 'Cmd')
+  }
   if (data) {
     for (const dataKey in data) {
       text = text.replace('${' + dataKey + '}', data[dataKey])

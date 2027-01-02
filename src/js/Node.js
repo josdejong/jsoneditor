@@ -33,6 +33,7 @@ import {
   textDiff
 } from './util'
 import { translate } from './i18n'
+import { isShortcutModifierPressed } from './platform'
 import { DEFAULT_MODAL_ANCHOR } from './constants'
 
 /**
@@ -2549,7 +2550,7 @@ export class Node {
     if (type === 'click') {
       if (target === dom.expand) {
         if (expandable) {
-          const recurse = event.ctrlKey // with ctrl-key, expand/collapse all
+          const recurse = isShortcutModifierPressed(event) // with ctrl-key, expand/collapse all
           this._onExpand(recurse)
         }
       }
@@ -2610,7 +2611,7 @@ export class Node {
           break
 
         case 'click':
-          if (event.ctrlKey && this.editable.value) {
+          if (isShortcutModifierPressed(event) && this.editable.value) {
             // if read-only, we use the regular click behavior of an anchor
             if (isUrl(this.value)) {
               event.preventDefault()
@@ -2756,7 +2757,7 @@ export class Node {
   onKeyDown (event) {
     const keynum = event.which || event.keyCode
     const target = event.target || event.srcElement
-    const ctrlKey = event.ctrlKey
+    const ctrlKey = isShortcutModifierPressed(event)
     const shiftKey = event.shiftKey
     const altKey = event.altKey
     let handled = false
@@ -2780,7 +2781,7 @@ export class Node {
     // console.log(ctrlKey, keynum, event.charCode); // TODO: cleanup
     if (keynum === 13) { // Enter
       if (target === this.dom.value) {
-        if (!this.editable.value || event.ctrlKey) {
+        if (!this.editable.value || ctrlKey) {
           if (isUrl(this.value)) {
             window.open(this.value, '_blank', 'noreferrer')
             handled = true
@@ -2789,7 +2790,7 @@ export class Node {
       } else if (target === this.dom.expand) {
         const expandable = this._hasChilds()
         if (expandable) {
-          const recurse = event.ctrlKey // with ctrl-key, expand/collapse all
+          const recurse = isShortcutModifierPressed(event) // with ctrl-key, expand/collapse all
           this._onExpand(recurse)
           target.focus()
           handled = true

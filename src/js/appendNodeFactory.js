@@ -56,7 +56,7 @@ export function appendNodeFactory (Node) {
       const menu = document.createElement('button')
       menu.type = 'button'
       menu.className = 'jsoneditor-button jsoneditor-contextmenu-button'
-      menu.title = 'Click to open the actions menu (Ctrl+M)'
+      menu.title = translate('actionsMenu')
       dom.menu = menu
       tdMenu.appendChild(dom.menu)
     }

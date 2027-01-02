@@ -1,5 +1,6 @@
 'use strict'
 import { translate } from './i18n'
+import { isShortcutModifierPressed } from './platform'
 
 /**
  * @constructor SearchBox
@@ -258,7 +259,7 @@ export class SearchBox {
       event.stopPropagation()
     } else if (keynum === 13) {
       // Enter
-      if (event.ctrlKey) {
+      if (isShortcutModifierPressed(event)) {
         // force to search again
         this._onSearch(true)
       } else if (event.shiftKey) {
